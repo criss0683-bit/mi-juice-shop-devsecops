@@ -1,0 +1,105 @@
+name: DevSecOps Pipeline
+
+ 
+
+on:
+
+  push:
+
+    branches: [ "main" ]
+
+  pull_request:
+
+    branches: [ "main" ]
+
+ 
+
+jobs:
+
+  # SECCIÓN 2: Análisis de Código Estático (SAST)
+
+  sast_semgrep:
+
+    name: Security Scan con Semgrep
+
+    runs-on: ubuntu-latest
+
+    container:
+
+      image: returntocorp/semgrep
+
+    steps:
+
+      - name: Checkout del código
+
+        uses: actions/checkout@v4
+
+ 
+
+      - name: Ejecutar Semgrep Scan
+
+        run: semgrep scan --config auto --error
+
+ 
+
+  # SECCIÓN 3: Análisis de Dependencias (SCA)
+
+  sca_trivy:
+
+    name: Dependency Scan con Trivy
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout del código
+
+        uses: actions/checkout@v4
+
+ 
+
+      - name: Ejecutar Trivy SCA
+
+        uses: aquasecurity/trivy-action@master
+
+        with:
+
+          scan-type: 'fs' # Escanea el sistema de archivos (package.json, etc.)
+
+          format: 'table'
+
+          exit-code: '0' # Permite que continúe el pipeline para ver los resultados
+
+          severity: 'CRITICAL,HIGH'
+
+ 
+
+  # SECCIÓN 4: Detección de Secretos
+
+  secret_gitleaks:
+
+    name: Secret Detection con GitLeaks
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout del código
+
+        uses: actions/checkout@v4
+
+        with:
+
+          fetch-depth: 0 # GitLeaks necesita el historial completo para analizar commits
+
+ 
+
+      - name: Ejecutar Gitleaks
+
+        uses: gitleaks/gitleaks-action@v2
+
+        env:
+
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+        continue-on-error: true # Forzamos a continuar para la prueba del secreto falso
